@@ -13,7 +13,6 @@ namespace DonationHub.Domain.Common.Errors
         public static readonly Error RefreshTokenInvalid = new("Auth.RefreshTokenInvalid", "The refresh token is invalid, expired, or revoked.", ErrorType.Unauthorized);
 
         public static readonly Error AccountDeactivated = new("Auth.AccountDeactivated", "This account has been deactivated.", ErrorType.Forbidden);
-        public static readonly Error Unauthorized = new("Campaign.Unauthorized", "You are not authorized to cancel this campaign.", ErrorType.Unauthorized);
 
     }
 }

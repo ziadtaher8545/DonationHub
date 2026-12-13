@@ -1,4 +1,5 @@
-﻿using DonationHub.Application.Interfaces;
+﻿using DonationHub.Application.Common.Pagination;
+using DonationHub.Application.Interfaces.Rpositories;
 using DonationHub.Application.Specifications;
 using DonationHub.Domain.Common.Errors;
 using DonationHub.Domain.Common.Results;
@@ -24,28 +25,43 @@ namespace DonationHub.Infrastructure.Data.Repositories
         {
             var result = await _context.AddAsync(entity, ct);
             if (result == null) return ValidationErrors.Failed;
-            return Result.Ok();
+            return Result.Success();
 
 
 
         }
 
-       
 
-        public async Task<Result<List<TEntity>>> GetAllAsync(CancellationToken ct = default)
+
+        public async Task<Result<IEnumerable<TEntity>>> GetAllAsync(CancellationToken ct = default)
         => await _context.Set<TEntity>().AsNoTracking().ToListAsync(ct);
 
-        public async Task<Result<List<TEntity>>> GetAllAsync(ISpecification<TEntity> spec, CancellationToken ct = default)
+        public async Task<Result<PagedList<TEntity>>> GetAllAsync(ISpecification<TEntity> spec, CancellationToken ct = default)
         {
             var baseQuery = _context.Set<TEntity>().AsNoTracking();
-            var fullQuery = SpecificationEvaluator.CreateQuery(baseQuery, spec);
+            var filteredAndOrderedQuery = SpecificationEvaluator.ApplyFilterAndOrderOnQuery(baseQuery, spec);
+            var paginatedQuery = SpecificationEvaluator.ApplyPaginationOnQuery(filteredAndOrderedQuery, spec);
 
-            return await fullQuery.ToListAsync(ct);
+            var items = await paginatedQuery.ToListAsync(ct);
+            var page = spec.Skip / spec.Take + 1;
+            var pageSize = spec.Take;
+            var totalCount = await filteredAndOrderedQuery.CountAsync(ct);
+            var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
+            return new PagedList<TEntity>
+            {
+                Items = items,
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                TotalPages = totalPages
+            };
+
+
         }
 
         public async Task<Result<TEntity>> GetByIdAsync(Guid id, CancellationToken ct = default)
         {
-            var entity = await _context.Set<TEntity>().FindAsync(id, ct);
+            var entity = await _context.Set<TEntity>().AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct);
             if (entity == null)
                 return ValidationErrors.Failed;
             return entity;
@@ -53,10 +69,10 @@ namespace DonationHub.Infrastructure.Data.Repositories
 
         public async Task<Result<TEntity>> GetByIdAsync(Guid id, ISpecification<TEntity> spec, CancellationToken ct = default)
         {
-            var baseQuery = _context.Set<TEntity>();
-            var fullQuery = SpecificationEvaluator.CreateQuery(baseQuery, spec);
+            var baseQuery = _context.Set<TEntity>().AsNoTracking();
+            var fullQuery = SpecificationEvaluator.ApplyFilterAndOrderOnQuery(baseQuery, spec);
 
-            var entity = await fullQuery.FirstOrDefaultAsync(ct);
+            var entity = await fullQuery.FirstOrDefaultAsync(e => e.Id == id, ct);
 
             if (entity == null)
                 return ValidationErrors.Failed;
@@ -68,9 +84,9 @@ namespace DonationHub.Infrastructure.Data.Repositories
             var result = _context.Set<TEntity>().Update(entity);
             if (result == null)
                 return ValidationErrors.Failed;
-            return Result.Ok();
+            return Result.Success();
         }
 
-   
+
     }
 }

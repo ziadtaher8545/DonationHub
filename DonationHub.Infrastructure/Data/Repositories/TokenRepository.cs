@@ -52,6 +52,6 @@ internal class TokenRepository : GenericRepository<RefreshToken>, ITokenReposito
                 return result.Error;
         }
 
-        return Result.Ok();
+        return Result.Success();
     }
 }

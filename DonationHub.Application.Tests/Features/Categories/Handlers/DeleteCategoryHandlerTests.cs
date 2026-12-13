@@ -1,4 +1,5 @@
-﻿using DonationHub.Application.Features.Categories.DeleteCategory;
+﻿using DonationHub.Application.Common.Caching;
+using DonationHub.Application.Features.Categories.DeleteCategory;
 using DonationHub.Application.Interfaces;
 using DonationHub.Application.Interfaces.Rpositories;
 using DonationHub.Domain.Common.Errors;
@@ -19,13 +20,14 @@ namespace DonationHub.Application.Tests.Features.Categories.Handlers
         
         private readonly Mock<ICategoryRepository> _categoryRepository;
         private readonly Mock<IUnitOfWork> _unitOfWork;
+        private readonly Mock<ICacheInvalidationService> _cacheInvalidationService = new();
         private readonly DeleteCategoryHandler _handler;
         public DeleteCategoryHandlerTests()
         {
             _categoryRepository = new();
             _unitOfWork = new();
 
-            _handler = new(_categoryRepository.Object, _unitOfWork.Object);
+            _handler = new(_categoryRepository.Object, _unitOfWork.Object, _cacheInvalidationService.Object);
         }
 
 
@@ -41,7 +43,7 @@ namespace DonationHub.Application.Tests.Features.Categories.Handlers
 
 
 
-            _categoryRepository.Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result<Category>.Ok(category));
+            _categoryRepository.Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result<Category>.Success(category));
 
 
 

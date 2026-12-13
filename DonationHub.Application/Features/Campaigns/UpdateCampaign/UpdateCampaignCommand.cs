@@ -1,4 +1,4 @@
-﻿using DonationHub.Application.Dtos;
+﻿using DonationHub.Application.Dtos.Campaigns;
 using DonationHub.Domain.Common.Results;
 using MediatR;
 using System;

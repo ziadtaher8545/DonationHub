@@ -43,7 +43,7 @@ namespace DonationHub.Infrastructure.Services
             var result = await _userManager.FindByEmailAsync(email) is not null;
             if (!result) return AuthErrors.InvalidCredentials;
 
-            return Result.Ok();
+            return Result.Success();
         }
 
         public async Task<Result> CheckPasswordAsync(string email, string password, CancellationToken cancellationToken = default)
@@ -64,7 +64,7 @@ namespace DonationHub.Infrastructure.Services
 
 
             }
-            return Result.Ok();
+            return Result.Success();
         }
 
         public async Task<Result<IReadOnlyList<string>>> GetRolesAsync(string email, CancellationToken ct = default)
@@ -101,7 +101,7 @@ namespace DonationHub.Infrastructure.Services
             //await _unitOfWork.SaveChangesAsync(); ملهاش لازمة علشان الميثود بتكريت وتسيف اليوزر لوحدها
 
 
-            return Result.Ok();
+            return Result.Success();
         }
 
         public async Task<Result<UserDto>> LoginAsync(LoginCommand login, CancellationToken ct = default)
@@ -181,7 +181,7 @@ namespace DonationHub.Infrastructure.Services
             var result = await _userManager.AddToRoleAsync(user, role);
             if (!result.Succeeded) return AuthErrors.InvalidCredentials;
 
-            return Result.Ok();
+            return Result.Success();
         }
 
         public async Task<Result<UserDataDto>> GetUserByIdAsync(Guid Id, CancellationToken ct = default)
@@ -208,7 +208,7 @@ namespace DonationHub.Infrastructure.Services
             var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
 
             if (result.Succeeded)
-                return Result.Ok();
+                return Result.Success();
             else return AuthErrors.InvalidCredentials;
 
         }

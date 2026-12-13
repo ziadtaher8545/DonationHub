@@ -1,4 +1,4 @@
-﻿using DonationHub.Application.Interfaces;
+﻿using DonationHub.Application.Interfaces.Services;
 using DonationHub.Domain.Common.Errors;
 using DonationHub.Domain.Common.Results;
 using FluentValidation;

@@ -22,6 +22,8 @@ namespace DonationHub.Infrastructure.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.HasSequence("ReceiptNumberSeq");
+
             modelBuilder.Entity("DonationHub.Domain.Entities.Campaign", b =>
                 {
                     b.Property<Guid>("Id")
@@ -111,6 +113,9 @@ namespace DonationHub.Infrastructure.Data.Migrations
                     b.Property<Guid>("CampaignId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset>("CompletedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetimeoffset")
@@ -118,9 +123,6 @@ namespace DonationHub.Infrastructure.Data.Migrations
 
                     b.Property<Guid>("DonorUserId")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTimeOffset>("EndDate")
-                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("FailureReason")
                         .HasColumnType("nvarchar(max)");

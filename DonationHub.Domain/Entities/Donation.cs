@@ -22,17 +22,44 @@ namespace DonationHub.Domain.Entities
 
 
         public Guid DonorUserId { get; private set; }
-        public DateTimeOffset EndDate { get; private set; }
+        public DateTimeOffset CompletedAt { get; private set; }
 
 
-        public static Result<Donation> Create(Money amount, string? failureReason, string? receiptNumber, string? receiptFileName, Guid campaignId, Guid donorUserId, decimal maxAmount, decimal minAmount, DateTimeOffset endDate)
+        public Result MakeSuccedded(string receiptNumber, DateTimeOffset now)
+        {
+
+            if (Status != DonationStatus.Pending)
+                return DonationErrors.InvalidState;
+            if (string.IsNullOrWhiteSpace(receiptNumber))
+                return DonationErrors.InvalidState;
+            ReceiptNumber = receiptNumber;
+            Status = DonationStatus.Succedded;
+            CompletedAt = now;
+            return Result.Success();
+        }
+
+
+        public Result ChangeAmount(Money newAmount, decimal maxAmount, decimal minAmount)
+        {
+            if (newAmount.Amount < minAmount || newAmount.Amount > maxAmount)
+            {
+                return DonationErrors.AmountOutOfRange;
+            }
+            if (Status != DonationStatus.Pending)
+                return DonationErrors.InvalidState;
+
+            Amount = newAmount;
+            return Result.Success();
+        }
+
+        public static Result<Donation> Create(Money amount, string? failureReason, string? receiptNumber, string? receiptFileName, Guid campaignId, Guid donorUserId, decimal maxAmount, decimal minAmount)
         {
             if (amount.Amount < minAmount || amount.Amount > maxAmount)
             {
                 return DonationErrors.AmountOutOfRange;
             }
-            if (endDate <= DateTimeOffset.UtcNow)
-                return DonationErrors.InvalidState;
+
+
             return new Donation
             {
 
@@ -43,8 +70,6 @@ namespace DonationHub.Domain.Entities
                 ReceiptFileName = receiptFileName,
                 CampaignId = campaignId,
                 DonorUserId = donorUserId
-                ,
-                EndDate = endDate
             };
         }
 

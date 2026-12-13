@@ -50,7 +50,7 @@ public class RefreshToken : BaseEntity
         RevokedAt = now;
         ReplaceByTokenId = replacedByTokenId;
 
-        return Result.Ok();
+        return Result.Success();
     }
 
     public Result UpdateExpiresAt(DateTimeOffset newExpiration)
@@ -60,7 +60,7 @@ public class RefreshToken : BaseEntity
 
         ExpiredAt = newExpiration;
 
-        return Result.Ok();
+        return Result.Success();
     }
 
     public static Result<RefreshToken> Create(Guid userId, string tokenHash, DateTimeOffset expiredAt, Guid familyId, DateTimeOffset now)

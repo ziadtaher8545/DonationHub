@@ -1,5 +1,5 @@
 ﻿using DonationHub.Application.Dtos;
-using DonationHub.Application.Interfaces;
+using DonationHub.Application.Interfaces.Services;
 using DonationHub.Domain.Common.Results;
 using MediatR;
 using Microsoft.IdentityModel.Tokens;

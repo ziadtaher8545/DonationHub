@@ -17,6 +17,9 @@ namespace DonationHub.Application.Specifications
         public Expression<Func<TEntity, object>>? OrderBy { get; private set; }
 
         public Expression<Func<TEntity, object>>? OrderByDesc { get; private set; }
+        public List<Expression<Func<TEntity, object>>> ThenByExpressions { get; } = [];
+
+        public List<Expression<Func<TEntity, object>>> ThenByDescendingExpressions { get; } = [];
 
         public int Take { get; private set; }
 
@@ -26,6 +29,9 @@ namespace DonationHub.Application.Specifications
         protected BaseSpecification(Expression<Func<TEntity, bool>> criteria)
         {
             Criteria = criteria;
+        }
+        protected BaseSpecification()
+        {
         }
         protected void AddInclude(Expression<Func<TEntity, object>> include)
         {
@@ -39,6 +45,14 @@ namespace DonationHub.Application.Specifications
         protected void AddOrderByDesc(Expression<Func<TEntity, object>> orderByDesc)
         {
             OrderByDesc = orderByDesc;
+        }
+        protected void AddThenOrdreBy(Expression<Func<TEntity, object>> orderBy)
+        {
+            ThenByExpressions.Add(orderBy);
+        }
+        protected void AddThenOrderByDesc(Expression<Func<TEntity, object>> orderByDesc)
+        {
+            ThenByDescendingExpressions.Add(orderByDesc);
         }
         protected void AddPagination(int pageSize, int pageNumber)
         {

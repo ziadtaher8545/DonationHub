@@ -1,6 +1,5 @@
 ﻿using DonationHub.Application.Dtos;
 using DonationHub.Application.Features.Authentication.Login;
-using DonationHub.Application.Interfaces;
 using DonationHub.Application.Interfaces.Services;
 using DonationHub.Domain.Common.Errors;
 using DonationHub.Domain.Common.Results;
@@ -35,7 +34,7 @@ namespace DonationHub.Application.Tests.Features.Authentication.Handlers
         {
             // Arrange
             var cmd = CreateValidCommand();
-            _identityService.Setup(i => i.LoginAsync(It.IsAny<LoginCommand>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result<UserDto>.Fail(AuthErrors.InvalidCredentials));
+            _identityService.Setup(i => i.LoginAsync(It.IsAny<LoginCommand>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result<UserDto>.Failure(AuthErrors.InvalidCredentials));
             // Act
             var actual = await _handler.Handle(cmd, CancellationToken.None);
 

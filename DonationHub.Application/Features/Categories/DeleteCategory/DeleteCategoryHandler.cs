@@ -1,4 +1,5 @@
-﻿using DonationHub.Application.Interfaces;
+﻿using DonationHub.Application.Common.Caching;
+using DonationHub.Application.Interfaces;
 using DonationHub.Application.Interfaces.Rpositories;
 using DonationHub.Domain.Common.Errors;
 using DonationHub.Domain.Common.Results;
@@ -18,10 +19,12 @@ namespace DonationHub.Application.Features.Categories.DeleteCategory
 
         private readonly IUnitOfWork _unitOfWork;
         private readonly IValidator<DeleteCategoryCommand> _validator;
-        public DeleteCategoryHandler(ICategoryRepository categoryRepository, IUnitOfWork unitOfWork)
+        private readonly ICacheInvalidationService _cacheInvalidationService;
+        public DeleteCategoryHandler(ICategoryRepository categoryRepository, IUnitOfWork unitOfWork, ICacheInvalidationService cacheInvalidationService)
         {
             _categoryRepository = categoryRepository;
             _unitOfWork = unitOfWork;
+            _cacheInvalidationService = cacheInvalidationService;
         }
 
 
@@ -50,7 +53,13 @@ namespace DonationHub.Application.Features.Categories.DeleteCategory
 
 
             var deleteResult = _categoryRepository.Delete(category, ct);
-            return deleteResult;
+            if (deleteResult.IsFailure) return deleteResult.Error!;
+
+            var saveResult = await _unitOfWork.SaveChangesAsync(ct);
+            if (saveResult.IsFailure) return saveResult.Error!;
+
+            _cacheInvalidationService.InvalidateResource(CacheResources.Categories);
+            return Result.Success();
 
             //return Result.Ok();
         }

@@ -9,7 +9,7 @@ namespace DonationHub.Infrastructure.Data.Specifications
 {
     internal static class SpecificationEvaluator
     {
-        internal static IQueryable<TEntity> CreateQuery<TEntity>(IQueryable<TEntity> baseQuery, ISpecification<TEntity> spec) where TEntity : BaseEntity
+        internal static IQueryable<TEntity> ApplyFilterAndOrderOnQuery<TEntity>(IQueryable<TEntity> baseQuery, ISpecification<TEntity> spec) where TEntity : BaseEntity
         {
             var curQuery = baseQuery;
 
@@ -27,10 +27,16 @@ namespace DonationHub.Infrastructure.Data.Specifications
             else if (spec.OrderByDesc != null)
                 curQuery = curQuery.OrderByDescending(spec.OrderByDesc);
 
+
+            return curQuery;
+
+        }
+        internal static IQueryable<TEntity> ApplyPaginationOnQuery<TEntity>(IQueryable<TEntity> baseQuery, ISpecification<TEntity> spec) where TEntity : BaseEntity
+        {
+            var curQuery = baseQuery;
             if (spec.IsPagination)
                 curQuery = curQuery.Skip(spec.Skip).Take(spec.Take);
             return curQuery;
-
         }
     }
 }

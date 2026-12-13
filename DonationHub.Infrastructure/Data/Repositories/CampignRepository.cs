@@ -21,7 +21,7 @@ namespace DonationHub.Infrastructure.Data.Repositories
             var result = _context.Set<Campaign>().Remove(entity);
             if (result == null)
                 return CampaignErrors.NotFound;
-            return Result.Ok();
+            return Result.Success();
         }
 
         public Result MakeCheckRowVersion(Campaign campaign, string rowVersion)
@@ -43,7 +43,7 @@ namespace DonationHub.Infrastructure.Data.Repositories
             _context.Entry(campaign)
                 .Property(c => c.RowVersion)
                 .OriginalValue = originalRowVersion;
-            return Result.Ok();
+            return Result.Success();
         }
 
 
