@@ -1,4 +1,7 @@
-﻿using DonationHub.Application.Features.Authentication.Register;
+using DonationHub.Application;
+using DonationHub.Application.Features.Authentication.Register;
+using Microsoft.Extensions.Localization;
+using Moq;
 using FluentValidation.TestHelper;
 using System;
 using System.Collections.Generic;
@@ -8,7 +11,15 @@ namespace DonationHub.Application.Tests.Features.Authentication.Validators
 {
     public class RegisterValidatorTest
     {
-        private readonly RegisterValidator _validator = new();
+        private readonly RegisterValidator _validator = new(CreateLocalizer());
+
+        private static IStringLocalizer<SharedResource> CreateLocalizer()
+        {
+            var localizer = new Mock<IStringLocalizer<SharedResource>>();
+            localizer.Setup(value => value[It.IsAny<string>()])
+                .Returns((string key) => new LocalizedString(key, key));
+            return localizer.Object;
+        }
         private static RegisterCommand CreateValidRgisterComand()
         {
             return new RegisterCommand("TEST", "test@gmail.com", "P@ssw0rd", "TESTTEST");
@@ -28,7 +39,7 @@ namespace DonationHub.Application.Tests.Features.Authentication.Validators
         {
             // Arrange
             var command = CreateValidRgisterComand();
-            command.Password = "Passw0rd";
+            command.Password = password;
 
             // Act 
             var actual = _validator.TestValidate(command);

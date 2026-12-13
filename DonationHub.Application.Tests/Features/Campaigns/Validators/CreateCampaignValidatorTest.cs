@@ -1,4 +1,6 @@
-﻿using DonationHub.Application.Features.Campaigns.CreateCampaign;
+using DonationHub.Application;
+using DonationHub.Application.Features.Campaigns.CreateCampaign;
+using Microsoft.Extensions.Localization;
 using DonationHub.Domain.ValueObjects;
 using FluentAssertions;
 using FluentValidation;
@@ -14,7 +16,15 @@ namespace DonationHub.Application.Tests.Features.Campaigns.Validators
 
     public class CreateCampaignValidatorTest
     {
-        private readonly CreateCamaignCommandValidator _validator = new();
+        private readonly CreateCamaignCommandValidator _validator = new(CreateLocalizer());
+
+        private static IStringLocalizer<SharedResource> CreateLocalizer()
+        {
+            var localizer = new Mock<IStringLocalizer<SharedResource>>();
+            localizer.Setup(value => value[It.IsAny<string>()])
+                .Returns((string key) => new LocalizedString(key, key));
+            return localizer.Object;
+        }
         private static readonly Mock<TimeProvider> _timeProvider = new();
         //public readonly DateTimeOffset now = _timeProvider.Object.GetLocalNow();
 

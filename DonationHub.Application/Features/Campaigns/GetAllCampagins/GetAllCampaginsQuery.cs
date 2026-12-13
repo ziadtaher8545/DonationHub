@@ -1,26 +1,13 @@
-﻿using DonationHub.Application.Dtos;
+using DonationHub.Application.Common.Pagination;
+using DonationHub.Application.Dtos.Campaigns;
+using DonationHub.Application.Dtos.Campaigns.Params;
 using DonationHub.Domain.Common.Results;
 using MediatR;
 
 namespace DonationHub.Application.Features.Campaigns.GetAllCampagins
 {
-    public record GetAllCampaginsQuery : IRequest<Result<List<CampaignDto>>>
+    public record GetAllCampaginsQuery : IRequest<Result<PagedList<CampaignDto>>>
     {
-        private string language;
-
-
-
-        public string Language
-        {
-            get => language;
-            set
-            {
-                if (string.IsNullOrWhiteSpace(value) || value.ToLower() != "en"! || value.ToLower() != "ar"!)
-                    language = "en";
-                else language = value;
-
-
-            }
-        }
+        public CampaignQueryParams queryParams { get; set; }
     }
 }

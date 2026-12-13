@@ -24,7 +24,7 @@ namespace DonationHub.Infrastructure.Data.Repositories
            var result= _context.Set<TEntity>().Remove(entity);
             if (result == null)
                 return ValidationErrors.Failed;
-            return Result.Ok();
+            return Result.Success();
 
 
         }

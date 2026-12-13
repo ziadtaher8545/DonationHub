@@ -1,4 +1,5 @@
-﻿using DonationHub.Domain.Common.Results;
+﻿using DonationHub.Application.Dtos.Campaigns;
+using DonationHub.Domain.Common.Results;
 using DonationHub.Domain.ValueObjects;
 using MediatR;
 using System;
@@ -7,7 +8,7 @@ using System.Text;
 
 namespace DonationHub.Application.Features.Campaigns.CreateCampaign
 {
-    public record CreateCampaignCommand : IRequest<Result>
+    public record CreateCampaignCommand : IRequest<Result<CampaignFullDto>>
     {
         public CreateCampaignCommand(string titleEn, string titleAr, string? descriptionAr, string? descriptionEn, decimal goalAmount,
     string currency, string? bnnerFileName, DateTimeOffset endDate, Guid categoryId, string email)

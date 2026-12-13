@@ -17,13 +17,13 @@ namespace DonationHub.Infrastructure.Data.Seeders
     {
         private readonly SeedAdminOptions _adminOptions;
         private readonly SeedDonorOptions _donorOptions;
-        private readonly SeedAdminOptions _managerOptions;
+        private readonly SeedManagerOptions _managerOptions;
         private readonly DonationDBContext _context;
         private readonly RoleManager<IdentityRole<Guid>> _roleManager;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly ILogger<IdentitySeeder> _logger;
 
-        public IdentitySeeder(IOptions<SeedAdminOptions> options, DonationDBContext context, RoleManager<IdentityRole<Guid>> roleManager, UserManager<ApplicationUser> userManager, ILogger<IdentitySeeder> logger, IOptions<SeedDonorOptions> donoroptions, IOptions<SeedAdminOptions> manageroptions)
+        public IdentitySeeder(IOptions<SeedAdminOptions> options, DonationDBContext context, RoleManager<IdentityRole<Guid>> roleManager, UserManager<ApplicationUser> userManager, ILogger<IdentitySeeder> logger, IOptions<SeedDonorOptions> donoroptions, IOptions<SeedManagerOptions> manageroptions)
         {
             _adminOptions = options.Value;
             _context = context;

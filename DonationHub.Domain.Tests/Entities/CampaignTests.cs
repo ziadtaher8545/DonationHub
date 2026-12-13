@@ -53,7 +53,7 @@ namespace DonationHub.Domain.Tests.Entities
             var newGoalAmount = Money.Create(500).Data;
 
             var campaign = CreateCampaign().Data;
-            campaign.UpdateRaiseAmount(Money.Create(700).Data!, now);
+            campaign.IncreaseRaiseAmount(Money.Create(700).Data!, now);
 
 
             var actual = campaign.Update(campaign.Title, campaign.Description, newGoalAmount, campaign.EndDate, now);
@@ -65,7 +65,7 @@ namespace DonationHub.Domain.Tests.Entities
         {
             // Arrange
             var campaign = CreateCampaign().Data!;
-            campaign.UpdateRaiseAmount(Money.Create(1000).Data!, now);
+            campaign.IncreaseRaiseAmount(Money.Create(1000).Data!, now);
             // Act
             var actual = campaign.Update(campaign.Title, campaign.Description, Money.Create(2000).Data, campaign.EndDate, now);
             //Assert
@@ -79,10 +79,10 @@ namespace DonationHub.Domain.Tests.Entities
         {
             // Arrange
             var campaign = CreateCampaign().Data!;
-            campaign.UpdateRaiseAmount(Money.Create(1000).Data!, now);
+            campaign.IncreaseRaiseAmount(Money.Create(1000).Data!, now);
             // Act
-            var actual = campaign.Update(campaign.Title, campaign.Description, Money.Create(2000).Data, campaign.EndDate, now);
             campaign.Expire(now);
+            var actual = campaign.Update(campaign.Title, campaign.Description, Money.Create(2000).Data, campaign.EndDate, now);
             //Assert
             Assert.False(actual.IsSuccess);
             Assert.Equal(CampaignErrors.NotActive, actual.Error);
@@ -110,7 +110,7 @@ namespace DonationHub.Domain.Tests.Entities
         {
             // Arrange
             var campaign = CreateCampaign().Data;
-            campaign.UpdateRaiseAmount(Money.Create(raiseAmount).Data!, now);
+            campaign.IncreaseRaiseAmount(Money.Create(raiseAmount).Data!, now);
             //Act
             var actual = campaign.ProgressPrecent;
             // Assert
@@ -123,11 +123,11 @@ namespace DonationHub.Domain.Tests.Entities
         {
             // Arrange
             var campaign = CreateCampaign().Data!;
-            campaign.UpdateRaiseAmount(Money.Create(1000).Data!, now);
+            campaign.IncreaseRaiseAmount(Money.Create(1000).Data!, now);
             // Act
             var actual = campaign.Status;
             //Assert
-
+          
             Assert.Equal(CampaignStatus.Completed, actual);
         }
 

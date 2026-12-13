@@ -1,5 +1,8 @@
-﻿using DonationHub.Application.Dtos;
+using DonationHub.Application.Common.Caching;
+using DonationHub.Application.Dtos.Campaigns;
 using DonationHub.Application.Interfaces;
+using DonationHub.Application.Interfaces.Services;
+using DonationHub.Application.Localization;
 using DonationHub.Domain.Common.Errors;
 using DonationHub.Domain.Common.Results;
 using MediatR;
@@ -14,14 +17,18 @@ namespace DonationHub.Application.Features.Campaigns.GetCampaignsById
     {
         private readonly IDonationDbContext _context;
         private readonly IIdentityService _identityService;
+        private readonly ICacheService _cacheService;
+        private readonly ICacheVersionService _cacheVersionService;
 
-        public GetCampaignsByIdHandler(IDonationDbContext context, IIdentityService identityService)
+        public GetCampaignsByIdHandler(IDonationDbContext context, IIdentityService identityService, ICacheService cacheService, ICacheVersionService cacheVersionService)
         {
             _context = context;
             _identityService = identityService;
+            _cacheService = cacheService;
+            _cacheVersionService = cacheVersionService;
         }
 
-        public async Task<Result<CampaignDto>> Handle(GetCampaignsByIdQuery request, CancellationToken cancellationToken)
+        public async Task<Result<CampaignDto>> GetDataAsync(GetCampaignsByIdQuery request, CancellationToken cancellationToken)
         {
             var campaign = _context.Campaigns.Include(ca => ca.Category).AsNoTracking().ToList().FirstOrDefault(ca => ca.Id == request.Id);
             if (campaign == null)
@@ -29,11 +36,19 @@ namespace DonationHub.Application.Features.Campaigns.GetCampaignsById
             var user = await _identityService.GetUserByIdAsync(campaign.CreatedByUserId, cancellationToken);
             if (!user.IsSuccess) return user.Error;
             var rowVersion = Convert.ToBase64String(campaign.RowVersion);
-            var title = request.Language == "ar" ? campaign.Title.TitleAr : campaign.Title.TitleEn;
-            var description = request.Language == "ar" ? campaign.Description.DescriptionAr : campaign.Description.DescriptionEn;
-            var categoryName = request.Language == "ar" ? campaign.Category.Name.NameAr : campaign.Category.Name.NameEn;
+            var title = RequestLanguage.Select(campaign.Title.TitleAr, campaign.Title.TitleEn);
+            var description = RequestLanguage.Select(campaign.Description?.DescriptionAr, campaign.Description?.DescriptionEn);
+            var categoryName = RequestLanguage.Select(campaign.Category.Name.NameAr, campaign.Category.Name.NameEn);
 
-            return new CampaignDto(campaign.Id, title, description, campaign.GoalAmount, campaign.RaiseAmount, campaign.EndDate, campaign.Status, campaign.BannerFileName, categoryName, campaign.Category.Id, user.Data.FullName, campaign.CreatedByUserId, rowVersion, campaign.ProgressPrecent, campaign.DaysLeft);
+            return new CampaignDto(campaign.Id, title, description, campaign.GoalAmount.Amount, campaign.RaiseAmount.Amount, campaign.GoalAmount.Currency, campaign.EndDate, campaign.Status, campaign.BannerFileName, categoryName, campaign.Category.Id, user.Data.FullName, campaign.CreatedByUserId, rowVersion, campaign.ProgressPrecent, campaign.DaysLeft);
+
+        }
+        public async Task<Result<CampaignDto>> Handle(GetCampaignsByIdQuery request, CancellationToken cancellationToken)
+        {
+            var version = _cacheVersionService.GetVersion(CacheResources.CampaignDetails);
+            var cacheKey = CacheKeyBuilder.CampaignDetails(version, request.Id, RequestLanguage.Current);
+            return await _cacheService.GetOrCreateAsync<CampaignDto>(cacheKey, x => GetDataAsync(request, cancellationToken));
+
 
 
         }

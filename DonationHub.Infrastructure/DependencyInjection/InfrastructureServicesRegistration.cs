@@ -1,7 +1,10 @@
-﻿using DonationHub.Application.Common.Options;
+using DonationHub.Application.Common.Caching;
+using DonationHub.Application.Common.Options;
 using DonationHub.Application.Interfaces;
 using DonationHub.Application.Interfaces.Rpositories;
 using DonationHub.Application.Interfaces.Services;
+using DonationHub.Application.Interfaces.Services.Authoirzation;
+using DonationHub.Infrastructure.Caching;
 using DonationHub.Infrastructure.Common.Interfaces;
 using DonationHub.Infrastructure.Data;
 using DonationHub.Infrastructure.Data.AppDBContext;
@@ -10,10 +13,12 @@ using DonationHub.Infrastructure.Data.Interceptors;
 using DonationHub.Infrastructure.Data.Repositories;
 using DonationHub.Infrastructure.Data.Seeders;
 using DonationHub.Infrastructure.Services;
+using DonationHub.Infrastructure.Services.Autorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-
+using Microsoft.Extensions.Caching.StackExchangeRedis;
 //using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -97,9 +102,46 @@ public static class InfrastructureServicesRegistration
         services.AddScoped<ITokenRepository, TokenRepository>();
         services.AddScoped<IDonationDbContext, DonationDBContext>();
         services.AddScoped<ICampaignRepository, CampignRepository>();
+        services.AddScoped<IDonationRepository, DonationRepository>();
+        services.AddScoped<IReceiptNumberGenerator, ReceiptNumberGenerator>();
 
 
+        // Authorization
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<ICampaignAuthorizationService, CampaignAuthorizationService>();
+        services.AddScoped<IDonationAuthorizationService, DonationAuthorizationService>();
 
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy("CampaignManagement", policy =>
+            {
+                policy.RequireAuthenticatedUser();
+                policy.RequireRole("Admin", "CampaignManager");
+            });
+
+            options.AddPolicy("CampaignManagerOnly", policy =>
+            {
+                policy.RequireAuthenticatedUser();
+                policy.RequireRole("CampaignManager");
+            });
+        });
+
+        // Caching
+        services.AddStackExchangeRedisCache(options =>
+        {
+            options.Configuration = configuration.GetConnectionString("RedisConnection");
+        });
+        services.AddMemoryCache();
+
+        services.AddOptions<CacheOptions>().BindConfiguration("CacheOptions").ValidateDataAnnotations().ValidateOnStart();
+
+
+        services.AddSingleton<ICacheService, CacheService>();
+
+        services.AddSingleton<ICacheVersionService, CacheVersionService>();
+
+        services.AddSingleton<ICacheInvalidationService, CacheInvalidationService>();
 
 
 

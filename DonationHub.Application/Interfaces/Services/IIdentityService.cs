@@ -8,7 +8,7 @@ using System.Collections.Generic;
 using System.Text;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
-namespace DonationHub.Application.Interfaces
+namespace DonationHub.Application.Interfaces.Services
 {
     public interface IIdentityService
     {

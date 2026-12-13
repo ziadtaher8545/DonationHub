@@ -9,7 +9,7 @@ public static class RefreshTokenErrors
             ErrorType.Validation
         );
     public static readonly Error Invalid = new(
-            "RefreshToken.UserIdRequired",
+            "RefreshToken.Invalid",
            "Invalid Operation.",
             ErrorType.Validation
         );

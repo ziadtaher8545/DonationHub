@@ -1,4 +1,3 @@
-﻿using DonationHub.Domain.ValueObjects;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -10,7 +9,9 @@ namespace DonationHub.Application.Dtos
     {
         public Guid Id { get; set; }
 
-        public Name Name { get; set; }
-        public Description? Description { get; set; }
+        public string NameAr { get; set; } = string.Empty;
+        public string NameEn { get; set; } = string.Empty;
+        public string? DescriptionAr { get; set; }
+        public string? DescriptionEn { get; set; }
     }
 }

@@ -84,7 +84,7 @@ namespace DonationHub.Domain.Entities
             EndDate = newEndDate;
             UpdatedAt = now;
 
-            return Result.Ok();
+            return Result.Success();
         }
 
         public Result EnsureAcceptingDonation(DateTimeOffset now)
@@ -95,7 +95,7 @@ namespace DonationHub.Domain.Entities
             if (EndDate <= now)
                 return CampaignErrors.EndDateInPast;
 
-            return Result.Ok();
+            return Result.Success();
         }
 
         public Result ChangeGoalAmount(Money newGoalAmount, DateTimeOffset now)
@@ -112,10 +112,10 @@ namespace DonationHub.Domain.Entities
             GoalAmount = newGoalAmount;
             UpdatedAt = now;
 
-            return Result.Ok();
+            return Result.Success();
         }
 
-        public Result UpdateRaiseAmount(Money newRaiseAmount, DateTimeOffset now)
+        public Result IncreaseRaiseAmount(Money newRaiseAmount, DateTimeOffset now)
         {
             if (Status != CampaignStatus.Active)
                 return CampaignErrors.NotActive;
@@ -127,7 +127,12 @@ namespace DonationHub.Domain.Entities
                 return CampaignErrors.GoalBelowRaised;
 
 
-            RaiseAmount = newRaiseAmount;
+            // i make it because i can't transform form currency to another currency in this project.
+            if (RaiseAmount.Currency != newRaiseAmount.Currency)
+                return CampaignErrors.InvalidRaiseAmount;
+
+
+            RaiseAmount = Money.Create(RaiseAmount.Amount + newRaiseAmount.Amount, RaiseAmount.Currency).Data!;
             UpdatedAt = now;
 
             if (RaiseAmount.Amount >= GoalAmount.Amount)
@@ -135,7 +140,7 @@ namespace DonationHub.Domain.Entities
                 Status = CampaignStatus.Completed;
             }
 
-            return Result.Ok();
+            return Result.Success();
         }
 
         public void Delete(DateTimeOffset now)
@@ -171,7 +176,7 @@ namespace DonationHub.Domain.Entities
             Description = description;
             GoalAmount = goalAmount;
             EndDate = endDate;
-            return Result.Ok();
+            return Result.Success();
         }
 
         public void Expire(DateTimeOffset now)
@@ -196,7 +201,7 @@ namespace DonationHub.Domain.Entities
             Status = CampaignStatus.Cancelled;
             UpdatedAt = now;
 
-            return Result.Ok();
+            return Result.Success();
         }
     }
 }

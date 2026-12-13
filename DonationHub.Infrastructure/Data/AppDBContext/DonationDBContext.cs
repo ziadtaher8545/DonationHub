@@ -24,6 +24,7 @@ namespace DonationHub.Infrastructure.Data.AppDBContext
             builder.Entity<ApplicationUser>().ToTable("Users");
             builder.Entity<IdentityRole<Guid>>().ToTable("Roles");
             builder.Entity<IdentityUserRole<Guid>>().ToTable("UserRoles");
+            builder.HasSequence<long>("ReceiptNumberSeq").StartsAt(1).IncrementsBy(1);
         }
         public DbSet<Category> Categories { get; set; }
         public DbSet<Campaign> Campaigns { get; set; }
