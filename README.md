@@ -42,6 +42,13 @@ A modular RESTful API built with **ASP.NET Core 10**, **Clean Architecture**, an
 
 **DonationHub** is the backend of a charitable donation platform. Administrators publish fundraising **campaigns** grouped into **categories**; the public can browse active campaigns and completed "success stories" in **Arabic or English**; and registered users authenticate with short-lived JWT access tokens and rotating refresh tokens.
 
+The project includes secure authentication, role-based resource
+authorization, campaign and donation workflows, bilingual public
+responses, caching, API versioning, and configurable request limits.
+
+> **Project status:** Development is ongoing. This README describes the
+> current repository structure and implemented features; known gaps are
+> listed in the Roadmap.
 The solution is organized as four layered projects (Domain, Application, Infrastructure, API) plus a dedicated test project for each, keeping business rules independent from persistence and HTTP concerns.
 
 > **Project status:** Under active development. Authentication, user management, categories, and campaigns are implemented. The payment and donation workflow has its domain model and database schema in place but is not yet exposed through the API (see the [roadmap](#project-status--roadmap)).
@@ -50,6 +57,76 @@ The solution is organized as four layered projects (Domain, Application, Infrast
 
 ## Key Features
 
+-   User registration and login using ASP.NET Core Identity.
+-   JWT access tokens with a **15-minute** lifetime.
+-   Refresh-token generation and SHA-256 hash storage.
+-   Token refresh and rotation workflow.
+-   Authenticated user profile endpoint (`AuthMe`).
+-   Profile update and password change operations.
+-   Role-based authorization for protected operations.
+-   Refresh-token rotation, reuse detection, and token-family revocation.
+
+### Category Management
+
+-   Public category reading with English or Arabic response fields based
+    on the resolved request culture.
+-   Admin-only category creation, update, and deletion.
+-   Admin category responses include both Arabic and English fields.
+-   Arabic and English category names and descriptions.
+-   Automatic seeding of the five initial categories:
+    -   Health --- الصحة
+    -   Education --- التعليم
+    -   Relief --- الإغاثة
+    -   Orphans --- الأيتام
+    -   Environment --- البيئة
+-   Protection against deleting a category that is referenced by
+    campaigns.
+
+### Campaigns & Donations
+
+-   Campaign create, update, delete, cancel, public detail/list, success
+    stories, and manager-owned campaign listing.
+-   Campaign managers can modify only their own campaigns; admins can
+    manage all campaigns. Private resources return not found when the
+    caller is not authorized.
+-   Public campaign responses use the requested language; manager
+    responses include both languages.
+-   Donation creation starts in `Pending`; donors can view their own
+    donations and admins can filter the donation list.
+-   Admins can mark pending donations as succeeded. The success handler
+    assigns a receipt number and updates the campaign amount inside a
+    database transaction.
+-   Campaign and donation lists use database paging, filters, and
+    whitelisted sorting options.
+
+### Localization, Caching & API Controls
+
+-   Request localization supports `en` and `ar`, defaults to English,
+    and resolves culture from `Accept-Language`.
+-   Shared error and validation messages use the English and Arabic
+    `SharedResource` files.
+-   Public campaign and category responses are cached with
+    culture-specific keys. Admin donation lists include their filters in
+    cache keys.
+-   Cache storage uses in-process memory with Redis-backed distributed
+    caching; campaign/category/donation writes advance cache versions.
+-   URL-segment API versioning exposes `/api/v1` and `/api/v2` routes with
+    a separate OpenAPI document for each version.
+-   Named rate-limit policies cover public campaign reads, authentication,
+    and donation operations. Rejections return HTTP 429 with
+    `Retry-After` and a localized ProblemDetails error.
+-   The named `Frontend` CORS policy reads exact allowed origins,
+    methods, and headers from the `Cors` configuration section. It does
+    not allow arbitrary origins or credentials.
+
+### Application & Domain Foundations
+
+-   Clean separation of Domain, Application, Infrastructure, and API
+    projects.
+-   CQRS-style request handling with MediatR.
+-   Request validation with FluentValidation.
+-   Entity Framework Core persistence with SQL Server.
+-   Centralized dependency registration and database initialization.
 ### Authentication & Identity
 - User registration and login built on **ASP.NET Core Identity** (unique email enforced).
 - **JWT access tokens** (HMAC-SHA256) with a configurable lifetime and zero clock skew.
@@ -115,33 +192,42 @@ flowchart LR
 
 ```text
 DonationHub/
-├── DonationHub.Api/                    # HTTP layer
-│   ├── Controllers/                    # Authentication, Campaigns, Categories, Admin (+ BaseController)
-│   ├── Exceptions/                     # GlobalExceptionHandler
-│   ├── Extension/                      # Database initialization helper
-│   ├── Properties/launchSettings.json
-│   ├── appsettings.json
+│
+├── DonationHub.Api/
+│   ├── Controllers/
+│   ├── Exceptions/
+│   ├── Options/
 │   └── Program.cs
-├── DonationHub.Application/            # Use cases
-│   ├── Common/Options/                 # JwtOptions, DonationOptions, Seed*Options
-│   ├── DependcyInjection/
+│
+├── DonationHub.Application/
+│   ├── Common/
 │   ├── Dtos/
 │   ├── Features/
-│   │   ├── Admin/CreateStaff/
-│   │   ├── Authentication/             # Register, Login, RefreshToken, GetUser, UpdateProfile, ChangePassword
-│   │   ├── Campaigns/                  # Create, Update, Delete, Cancel, GetAll, GetById, GetAllSuccess
-│   │   └── Categories/                 # Create, Update, Delete, GetAll, GetById
-│   ├── Interfaces/                     # Repositories, Services, IUnitOfWork, IDonationDbContext
+│   ├── Interfaces/
+│   ├── Localization/
+│   ├── Profiles/
+│   ├── Resources/
 │   ├── Specifications/
-│   └── Validators/                     # ValidationBehavior (MediatR pipeline)
+│   └── Validators/
+│
 ├── DonationHub.Domain/
-│   ├── Common/                         # Errors/ and Results/
-│   ├── Entities/                       # Campaign, Category, Donation, RefreshToken, PaymentAttempt, ...
+│   ├── Common/
+│   ├── Entities/
 │   ├── Enums/
-│   ├── Interfaces/                     # IAduitable, ISoftDeletable
 │   └── ValueObjects/
 ├── DonationHub.Infrastructure/
+│   ├── Caching/
 │   ├── Data/
+│   ├── Services/
+│   └── DependencyInjection/
+│
+├── DonationHub.Api.Tests/
+├── DonationHub.Application.Tests/
+├── DonationHub.Domain.Tests/
+├── DonationHub.Infrastructure.Tests/
+│
+├── DonationHub.slnx
+└── .gitignore
 │   │   ├── AppDBContext/               # DonationDBContext
 │   │   ├── Configurations/             # EF Core entity configurations
 │   │   ├── Entities/                   # ApplicationUser
@@ -163,6 +249,9 @@ DonationHub/
 
 ## Domain Model
 
+  `DonationHub.Infrastructure`        EF Core, SQL Server, Identity,
+                                      persistence, caching, identity,
+                                      and infrastructure services.
 | Entity | Purpose |
 | --- | --- |
 | `Campaign` | A fundraising campaign: bilingual title/description, goal and raised `Money`, end date, banner file name, status, category, owner, soft-delete flags, and a `RowVersion` concurrency token. |
@@ -525,12 +614,33 @@ Content-Type: application/json
 3. **Refresh.** `POST /api/Authentication/refresh` with `{ "refreshToken": "..." }` rotates the refresh token: the old one is revoked and replaced.
 4. **Reuse detection.** If a revoked refresh token is presented again, the whole family is revoked, forcing a new login.
 
+The API-versioning OpenAPI integration maps a document per version
+(commonly `/openapi/v1.json` and `/openapi/v2.json`).
+
+The OpenAPI documents include the JWT Bearer security scheme for
+Scalar's **Authorize** workflow. API authentication middleware is
+configured separately from the documentation.
 Refresh tokens are stored only as SHA-256 hashes, so a database leak does not expose usable tokens.
 
 ---
 
 ## Error Handling
 
+The access policies include:
+
+  Operation                        Access
+  -------------------------------- -----------------------------------------
+  Read public campaigns/categories Public
+  Manage categories                Admin
+  Create campaign                  Admin or CampaignManager
+  Update/delete campaign           Owner CampaignManager or Admin
+  View own campaigns/donations     Authenticated owner
+  View any donation                Admin or donation owner
+  Mark donation succeeded          Admin
+
+Authenticated endpoints use JWT Bearer authentication. Role-based
+authorization is applied to restricted operations, and handlers recheck
+resource ownership for campaign updates/deletes and donation reads.
 Business failures flow through the `Result` pattern and are translated to ProblemDetails by the controllers. Each error carries a stable `code`.
 
 ```json
@@ -556,10 +666,39 @@ Business failures flow through the `Result` pattern and are translated to Proble
 
 **Request validation failures** are raised by the MediatR validation pipeline and returned as `400` with `code: "Validation.Failed"`, a `traceId`, and an `errors` object grouping messages by property. **Unhandled exceptions** return `500` with `code: "Server.InternalError"` and are logged.
 
+-   Keep business rules in the Domain layer where appropriate.
+-   Keep application workflows in handlers rather than controllers.
+-   Use validators for request input validation.
+-   Keep infrastructure implementations behind Application abstractions.
+-   Use database constraints as a final safeguard for data integrity.
+-   Use UTC for persisted timestamps where required by the application
+    contract.
+-   Keep secrets in User Secrets or environment variables.
+-   Configure `Cors:AllowedOrigins` in deployment settings. An empty or
+    invalid list prevents startup; development origins are configured in
+    `appsettings.Development.json`.
+-   Configure Redis with `ConnectionStrings:RedisConnection` when running
+    the distributed cache. The in-memory cache remains available per
+    application instance.
+-   Public response cache keys include the resolved language and query
+    filters. Mutation handlers invalidate related cache versions.
+-   Do not commit generated `bin/` or `obj/` directories.
 Examples of domain error codes: `Auth.InvalidCredentials`, `Auth.EmailAlreadyExists`, `Auth.RefreshTokenInvalid`, `Auth.AccountDeactivated`, `Campaign.NotFound`, `Campaign.NotActive`, `Campaign.GoalBelowRaised`, `Campaign.EndDateInPast`, `Campaign.AlreadyCancelled`.
 
 ---
 
+The remaining sprint work is:
+
+-   [ ] Add retry-safe concurrent donation success updates so simultaneous
+    payments both contribute to the campaign raised amount.
+-   [ ] Define and implement the late-payment behavior for campaigns that
+    expire or complete before payment confirmation.
+-   [ ] Add a logout endpoint and verify session-revocation behavior.
+-   [ ] Add CI build and test validation.
+-   [ ] Add integration coverage for ownership authorization, cache
+    invalidation, rate-limit responses, and the full donation success
+    transaction.
+-   [ ] Complete Sprint 3 sign-off and add its repository tag.
 ## Testing
 
 The solution contains one test project per layer, using **xUnit**, **FluentAssertions**, **Moq**, and **Coverlet**.

@@ -40,6 +40,7 @@ namespace DonationHub.Api.Controllers.V1
         }
 
         [HttpGet("AuthMe"), Authorize]
+        [EnableRateLimiting("auth")]
 
 
         public async Task<ActionResult<UserDataDto>> AuthMe()
@@ -51,6 +52,7 @@ namespace DonationHub.Api.Controllers.V1
         }
 
         [HttpPost("refresh")]
+        [EnableRateLimiting("auth")]
 
         public async Task<ActionResult<string>> Refresh(RefreshTokenCommand command, CancellationToken ct)
         {
@@ -71,6 +73,7 @@ namespace DonationHub.Api.Controllers.V1
             return ToActionResult(result);
         }
         [HttpPut("UpdateProfile"), Authorize]
+        [EnableRateLimiting("auth")]
         public async Task<ActionResult<UserDataDto>> UpdateProfile(UpdateProfileCommand command, CancellationToken ct)
         {
             var result = await _mediator.Send(command, ct);

@@ -9,6 +9,9 @@ public static class CacheKeyBuilder
         return $"categories:v{version}:{NormalizeLanguage(language)}";
     }
 
+    public static string CategoryDetails(long version, Guid categoryId, string language)
+        => $"categories:details:v{version}:{categoryId:N}:{NormalizeLanguage(language)}";
+
     public static string CampaignsList(long version, string language, int page, int pageSize, Guid? categoryId, string? status, string? search, string? sortBy, bool descending)
     {
         StringBuilder key = new StringBuilder();
@@ -31,13 +34,14 @@ public static class CacheKeyBuilder
             NormalizeLanguage(language);
     }
 
-    public static string DonationsList(long version, int page, int pageSize, Guid? campaignId, string? status, string? sortBy, bool descending, DateTimeOffset? from, DateTimeOffset? to)
+    public static string DonationsList(long version, int page, int pageSize, Guid? campaignId, Guid? donorId, string? status, string? sortBy, bool descending, DateTimeOffset? from, DateTimeOffset? to)
     {
         StringBuilder key = new StringBuilder();
         key.Append($"donations:list:v{version}:");
         key.Append($"page={page}:");
         key.Append($"size={pageSize}:");
         key.Append($"campaign={campaignId?.ToString("N") ?? "all"}:");
+        key.Append($"donor={donorId?.ToString("N") ?? "all"}:");
         key.Append($"status={NormalizeSegment(status)}:");
         key.Append($"sort={NormalizeSegment(sortBy)}:");
         key.Append($"desc={descending}");

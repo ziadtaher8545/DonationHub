@@ -51,7 +51,7 @@ namespace DonationHub.Infrastructure.Data.Repositories
             {
                 Items = items,
                 Page = page,
-                PageSize = pageSize,
+                PageSize = items.Count,
                 TotalCount = totalCount,
                 TotalPages = totalPages
             };

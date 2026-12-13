@@ -26,7 +26,7 @@ public sealed class CorsOptions
             .WithMethods(AllowedMethods)
             .WithHeaders(AllowedHeaders);
 
-        if (ExposedHeaders.Length > 0)
+        if (ExposedHeaders is { Length: > 0 })
         {
             policy.WithExposedHeaders(ExposedHeaders);
         }

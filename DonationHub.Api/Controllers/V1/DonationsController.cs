@@ -46,6 +46,7 @@ namespace DonationHub.Api.Controllers.V1
         }
 
         [Authorize(Roles = "Admin"), HttpPost("{id:guid}/mark-succeeded")]
+        [EnableRateLimiting("donations")]
         public async Task<ActionResult> MakeDoantionSuccess([FromRoute] Guid id, CancellationToken ct)
         {
             var result = await _mediator.Send(new MakeDonationSccessCommand(id), ct);

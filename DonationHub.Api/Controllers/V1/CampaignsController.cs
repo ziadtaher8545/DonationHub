@@ -56,6 +56,7 @@ namespace DonationHub.Api.Controllers.V1
         }
 
         [HttpGet, AllowAnonymous, MapToApiVersion(2.0)]
+        [EnableRateLimiting("global")]
         public async Task<ActionResult<PagedList<CampaignDto>>> GetCampaignsV2([FromQuery] CampaignQueryParams queryParams, CancellationToken ct)
         {
 
@@ -126,6 +127,7 @@ namespace DonationHub.Api.Controllers.V1
             return ToActionResult(result);
         }
         [Authorize, HttpPost("{campaignId:guid}/donations")]
+        [EnableRateLimiting("donations")]
         public async Task<ActionResult<DonationDto>> CreateDonation([FromRoute] Guid campaignId, [FromBody] DonationCreationRequest request, CancellationToken ct)
         {
             var donorId = GetIdByToken();
