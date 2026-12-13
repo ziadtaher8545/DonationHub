@@ -30,7 +30,8 @@ namespace DonationHub.Application.Features.Campaigns.GetCampaignsById
 
         public async Task<Result<CampaignDto>> GetDataAsync(GetCampaignsByIdQuery request, CancellationToken cancellationToken)
         {
-            var campaign = _context.Campaigns.Include(ca => ca.Category).AsNoTracking().ToList().FirstOrDefault(ca => ca.Id == request.Id);
+            var campaign = await _context.Campaigns.Include(ca => ca.Category).AsNoTracking()
+                .FirstOrDefaultAsync(ca => ca.Id == request.Id, cancellationToken);
             if (campaign == null)
                 return CampaignErrors.NotFound;
             var user = await _identityService.GetUserByIdAsync(campaign.CreatedByUserId, cancellationToken);

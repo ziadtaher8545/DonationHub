@@ -17,33 +17,40 @@ namespace DonationHub.Infrastructure.Caching
 
 
 
-       
 
 
-        
 
-        //private readonly IMemoryCache _cache;
-        private readonly IDistributedCache _cache;
+
+
+        private readonly IMemoryCache _memoryCache;
+        private readonly IDistributedCache _distributedCache;
         private readonly CacheOptions _options;
 
-        public CacheService(IDistributedCache cache, IOptions<CacheOptions> options)
+        public CacheService(IMemoryCache memoryCache, IDistributedCache distributedCache, IOptions<CacheOptions> options)
         {
-            
-            _cache = cache;
+            _memoryCache = memoryCache;
+            _distributedCache = distributedCache;
             _options = options.Value;
         }
 
         private async Task SetAsync<T>(string key, T value, CancellationToken cancellationToken = default)
         {
-            await SetAsync(key, value, new DistributedCacheEntryOptions().SetSlidingExpiration(TimeSpan.FromMinutes(30)).SetAbsoluteExpiration(TimeSpan.FromHours(1)),
+            await SetAsync(key, value, new DistributedCacheEntryOptions()
+                    .SetSlidingExpiration(TimeSpan.FromMinutes(_options.SlidingExpirationMinutes))
+                    .SetAbsoluteExpiration(TimeSpan.FromMinutes(_options.AbsoluteExpirationMinutes)),
                cancellationToken);
         }
 
         private async Task SetAsync<T>(string key, T value, DistributedCacheEntryOptions options, CancellationToken cancellationToken = default)
         {
             var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value, SerializerOptions));
-
-            await _cache.SetAsync(key, bytes, options, cancellationToken);
+            var memoryOptions = new MemoryCacheEntryOptions();
+            if (options.SlidingExpiration.HasValue)
+                memoryOptions.SetSlidingExpiration(options.SlidingExpiration.Value);
+            if (options.AbsoluteExpirationRelativeToNow.HasValue)
+                memoryOptions.SetAbsoluteExpiration(options.AbsoluteExpirationRelativeToNow.Value);
+            //_memoryCache.Set(key, bytes, memoryOptions);
+            await _distributedCache.SetAsync(key, bytes, options, cancellationToken);
         }
         private readonly JsonSerializerOptions SerializerOptions = new()
         {
@@ -56,9 +63,19 @@ namespace DonationHub.Infrastructure.Caching
 
         public async Task<Result<T>> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<Result<T>>> factory, CancellationToken cancellationToken = default)
         {
-            var val = await _cache.GetAsync(key, cancellationToken);
+            //if (_memoryCache.TryGetValue(key, out byte[]? val))
+            //    return JsonSerializer.Deserialize<T>(val!, SerializerOptions)!;
+
+            var val = await _distributedCache.GetAsync(key, cancellationToken);
             if (val != null)
             {
+                var options = new DistributedCacheEntryOptions()
+                    .SetSlidingExpiration(TimeSpan.FromMinutes(_options.SlidingExpirationMinutes))
+                    .SetAbsoluteExpiration(TimeSpan.FromMinutes(_options.AbsoluteExpirationMinutes));
+                var memoryOptions = new MemoryCacheEntryOptions()
+                    .SetSlidingExpiration(options.SlidingExpiration!.Value)
+                    .SetAbsoluteExpiration(options.AbsoluteExpirationRelativeToNow!.Value);
+                //_memoryCache.Set(key, val, memoryOptions);
                 return JsonSerializer.Deserialize<T>(val, SerializerOptions)!;
             }
 
@@ -70,8 +87,8 @@ namespace DonationHub.Infrastructure.Caching
             if (value.IsSuccess)
             {
                 var options = new DistributedCacheEntryOptions()
-                     .SetSlidingExpiration(TimeSpan.FromMinutes(30))
-                     .SetAbsoluteExpiration(TimeSpan.FromHours(1));
+                     .SetSlidingExpiration(TimeSpan.FromMinutes(_options.SlidingExpirationMinutes))
+                     .SetAbsoluteExpiration(TimeSpan.FromMinutes(_options.AbsoluteExpirationMinutes));
 
                 await SetAsync(key, value.Data, options, cancellationToken);
             }
@@ -84,7 +101,8 @@ namespace DonationHub.Infrastructure.Caching
             if (key == null) return;
 
 
-            await _cache.RemoveAsync(key);
+            //_memoryCache.Remove(key);
+            await _distributedCache.RemoveAsync(key);
 
 
         }

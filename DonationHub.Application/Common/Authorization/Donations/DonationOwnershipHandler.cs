@@ -16,8 +16,7 @@ namespace DonationHub.Application.Common.Authorization.Donations
                 context.Succeed(requirement);
                 return Task.CompletedTask;
             }
-            if (!context.User.IsInRole("CampaignManager"))
-                return Task.CompletedTask;
+          
             var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             if (!Guid.TryParse(userId, out var currentUserId))

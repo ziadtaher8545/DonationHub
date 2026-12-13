@@ -42,7 +42,7 @@ namespace DonationHub.Application.Features.Donations.GetDonations
             {
                 Items = items,
                 Page = donationsResult.Data.Page,
-                PageSize = items.Count,
+                PageSize = donationsResult.Data.PageSize,
                 TotalCount = donationsResult.Data.TotalCount,
                 TotalPages = donationsResult.Data.TotalPages
             };
@@ -52,7 +52,7 @@ namespace DonationHub.Application.Features.Donations.GetDonations
         public async Task<Result<PagedList<DonationDto>>> Handle(GetDonationsQuery request, CancellationToken cancellationToken)
         {
             var version = _cacheVersionService.GetVersion(CacheResources.Donations);
-            var cacheKey = CacheKeyBuilder.DonationsList(version, request.Params.PageNumber, request.Params.PageSize, request.Params.CampaignId, request.Params.Status.ToString(), request.Params.OrderBy, request.Params.Descending, request.Params.From, request.Params.To);
+            var cacheKey = CacheKeyBuilder.DonationsList(version, request.Params.PageNumber, request.Params.PageSize, request.Params.CampaignId, request.Params.DonorId, request.Params.Status?.ToString(), request.Params.OrderBy, request.Params.Descending, request.Params.From, request.Params.To);
             return await _cacheService.GetOrCreateAsync<PagedList<DonationDto>>(cacheKey, x => GetDataAsync(request, cancellationToken));
         }
 

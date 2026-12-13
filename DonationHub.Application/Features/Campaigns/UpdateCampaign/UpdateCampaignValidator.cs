@@ -31,7 +31,6 @@ namespace DonationHub.Application.Features.Campaigns.UpdateCampaign
 
 
             RuleFor(x => x.DescriptionEn)
-                .Empty().WithMessage(_ => Message("Validation.MustBeEmpty"))
                 .MaximumLength(2000)
                 .WithMessage(_ => Message("Description (En) Must Be At Most 2000 chars."));
 

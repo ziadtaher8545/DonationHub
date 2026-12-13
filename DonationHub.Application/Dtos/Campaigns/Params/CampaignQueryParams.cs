@@ -27,7 +27,7 @@ namespace DonationHub.Application.Dtos.Campaigns.Params
         }
         private int _pageSize = 20;
         private const int _maxSize = 50;
-        private const int _minSize = 20;
+        private const int _minSize = 1;
 
         public int PageSize
         {

@@ -36,14 +36,13 @@ namespace DonationHub.Application.Features.Donations.GetMyDonations
             //var donations = await _context.Donations.AsNoTracking().Where(d => d.DonorUserId == _currentUserService.UserId).ToListAsync();
             var userId = _currentUserService.UserId.Value;
             var donationsResult = await _donationRepository.GetAllAsync(new DonationOfSpecificUserSpecification(request.Params, userId), cancellationToken);
-            var donations = donationsResult.Data
-                ;
+            var donations = donationsResult.Data;
             var items = _mapper.Map<List<DonationDto>>(donations);
             return new PagedList<DonationDto>
             {
                 Items = items,
                 Page = donationsResult.Data.Page,
-                PageSize = items.Count,
+                PageSize = donationsResult.Data.PageSize,
                 TotalCount = donationsResult.Data.TotalCount,
                 TotalPages = donationsResult.Data.TotalPages
             };

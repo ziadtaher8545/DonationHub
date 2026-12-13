@@ -95,6 +95,7 @@ public static class Program
             // Read the version from the URL segment only.
             options.ApiVersionReader = new UrlSegmentApiVersionReader();
         })
+            .AddMvc()
             .AddApiExplorer(options =>
             {
                 // Formats groups as "v1", "v2" - matches the /openapi/v1.json convention.
@@ -107,7 +108,10 @@ public static class Program
 
         var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() ?? new CorsOptions();
 
-        builder.Services.AddOptions<CorsOptions>().BindConfiguration(CorsOptions.SectionName);
+        builder.Services.AddOptions<CorsOptions>()
+            .BindConfiguration(CorsOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         builder.Services.AddCors(options => options.AddPolicy(CorsOptions.PolicyName, corsOptions.ConfigurePolicy));
 
@@ -198,16 +202,17 @@ public static class Program
                     .GetRequiredService<IOptions<RateLimitOptions>>()
                     .Value;
 
-                var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
-
-                var partitionKey = !string.IsNullOrWhiteSpace(userId) ? $"user:{userId}" : $"ip{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+                var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var partitionKey = !string.IsNullOrWhiteSpace(userId)
+                    ? $"user:{userId}"
+                    : $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
 
                 return RateLimitPartition.GetSlidingWindowLimiter(
                     partitionKey: partitionKey,
 
                     factory: _ => new SlidingWindowRateLimiterOptions
                     {
-                        PermitLimit = settings.AuthPermitLimit,
+                        PermitLimit = settings.DonationsPermitLimit,
 
                         Window = TimeSpan.FromSeconds(settings.WindowSeconds),
 
@@ -227,7 +232,7 @@ public static class Program
         if (app.Environment.IsDevelopment())
         {
             await app.IntializeDatabaseAsync();
-            app.MapOpenApi();
+            app.MapOpenApi().WithDocumentPerVersion();
             app.MapScalarApiReference();
         }
 

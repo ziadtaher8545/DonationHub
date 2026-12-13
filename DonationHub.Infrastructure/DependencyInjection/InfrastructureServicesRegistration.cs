@@ -134,7 +134,7 @@ public static class InfrastructureServicesRegistration
         });
         services.AddMemoryCache();
 
-        services.AddOptions<CacheOptions>().BindConfiguration("CacheOptions").ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<CacheOptions>().BindConfiguration("Cache").ValidateDataAnnotations().ValidateOnStart();
 
 
         services.AddSingleton<ICacheService, CacheService>();

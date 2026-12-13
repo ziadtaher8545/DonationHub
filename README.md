@@ -27,13 +27,13 @@ It is designed around a layered architecture that separates business
 rules, application use cases, infrastructure concerns, and HTTP
 delivery.
 
-The project focuses on building a maintainable API with secure
-authentication, role-based access control, category management,
-validation, and a foundation for campaign and donation workflows.
+The project includes secure authentication, role-based resource
+authorization, campaign and donation workflows, bilingual public
+responses, caching, API versioning, and configurable request limits.
 
 > **Project status:** Development is ongoing. This README describes the
-> current repository structure and implemented foundations; features
-> still under development are identified separately.
+> current repository structure and implemented features; known gaps are
+> listed in the Roadmap.
 
 ## Core Capabilities
 
@@ -46,12 +46,14 @@ validation, and a foundation for campaign and donation workflows.
 -   Authenticated user profile endpoint (`AuthMe`).
 -   Profile update and password change operations.
 -   Role-based authorization for protected operations.
+-   Refresh-token rotation, reuse detection, and token-family revocation.
 
 ### Category Management
 
--   Public category reading.
+-   Public category reading with English or Arabic response fields based
+    on the resolved request culture.
 -   Admin-only category creation, update, and deletion.
--   Category responses shaped as `CategoryDto`.
+-   Admin category responses include both Arabic and English fields.
 -   Arabic and English category names and descriptions.
 -   Automatic seeding of the five initial categories:
     -   Health --- الصحة
@@ -61,6 +63,43 @@ validation, and a foundation for campaign and donation workflows.
     -   Environment --- البيئة
 -   Protection against deleting a category that is referenced by
     campaigns.
+
+### Campaigns & Donations
+
+-   Campaign create, update, delete, cancel, public detail/list, success
+    stories, and manager-owned campaign listing.
+-   Campaign managers can modify only their own campaigns; admins can
+    manage all campaigns. Private resources return not found when the
+    caller is not authorized.
+-   Public campaign responses use the requested language; manager
+    responses include both languages.
+-   Donation creation starts in `Pending`; donors can view their own
+    donations and admins can filter the donation list.
+-   Admins can mark pending donations as succeeded. The success handler
+    assigns a receipt number and updates the campaign amount inside a
+    database transaction.
+-   Campaign and donation lists use database paging, filters, and
+    whitelisted sorting options.
+
+### Localization, Caching & API Controls
+
+-   Request localization supports `en` and `ar`, defaults to English,
+    and resolves culture from `Accept-Language`.
+-   Shared error and validation messages use the English and Arabic
+    `SharedResource` files.
+-   Public campaign and category responses are cached with
+    culture-specific keys. Admin donation lists include their filters in
+    cache keys.
+-   Cache storage uses in-process memory with Redis-backed distributed
+    caching; campaign/category/donation writes advance cache versions.
+-   URL-segment API versioning exposes `/api/v1` and `/api/v2` routes with
+    a separate OpenAPI document for each version.
+-   Named rate-limit policies cover public campaign reads, authentication,
+    and donation operations. Rejections return HTTP 429 with
+    `Retry-After` and a localized ProblemDetails error.
+-   The named `Frontend` CORS policy reads exact allowed origins,
+    methods, and headers from the `Cors` configuration section. It does
+    not allow arbitrary origins or credentials.
 
 ### Application & Domain Foundations
 
@@ -80,22 +119,37 @@ DonationHub/
 │
 ├── DonationHub.Api/
 │   ├── Controllers/
-│   ├── Extension/
+│   ├── Exceptions/
+│   ├── Options/
 │   └── Program.cs
 │
 ├── DonationHub.Application/
+│   ├── Common/
+│   ├── Dtos/
 │   ├── Features/
 │   ├── Interfaces/
-│   └── DependencyInjection.cs
+│   ├── Localization/
+│   ├── Profiles/
+│   ├── Resources/
+│   ├── Specifications/
+│   └── Validators/
 │
 ├── DonationHub.Domain/
+│   ├── Common/
 │   ├── Entities/
+│   ├── Enums/
 │   └── ValueObjects/
 │
 ├── DonationHub.Infrastructure/
+│   ├── Caching/
 │   ├── Data/
-│   ├── Identity/
-│   └── DependencyInjection.cs
+│   ├── Services/
+│   └── DependencyInjection/
+│
+├── DonationHub.Api.Tests/
+├── DonationHub.Application.Tests/
+├── DonationHub.Domain.Tests/
+├── DonationHub.Infrastructure.Tests/
 │
 ├── DonationHub.slnx
 └── .gitignore
@@ -112,8 +166,8 @@ DonationHub/
                                       interfaces.
 
   `DonationHub.Infrastructure`        EF Core, SQL Server, Identity,
-                                      persistence, and infrastructure
-                                      implementations.
+                                      persistence, caching, identity,
+                                      and infrastructure services.
 
   `DonationHub.Api`                   HTTP controllers, middleware,
                                       dependency composition, and API
@@ -245,29 +299,30 @@ in the **Development** environment.
 When the API is running, open the Scalar route exposed by the
 application (commonly `/scalar`).
 
-The OpenAPI document is mapped by `MapOpenApi()` (commonly
-`/openapi/v1.json`).
+The API-versioning OpenAPI integration maps a document per version
+(commonly `/openapi/v1.json` and `/openapi/v2.json`).
 
-> **Authentication documentation note:** The current checked-in
-> `Program.cs` calls `AddOpenApi()` without a JWT Bearer security-scheme
-> transformer. Add the Bearer scheme to the OpenAPI document if you want
-> Scalar's Authorize workflow to describe JWT authentication correctly.
-> API authentication middleware is configured separately from OpenAPI
-> documentation.
+The OpenAPI documents include the JWT Bearer security scheme for
+Scalar's **Authorize** workflow. API authentication middleware is
+configured separately from the documentation.
 
 ## Authorization Model
 
-The category-management access policy is:
+The access policies include:
 
-  Operation         Access
-  ----------------- --------
-  Read categories   Public
-  Create category   Admin
-  Update category   Admin
-  Delete category   Admin
+  Operation                        Access
+  -------------------------------- -----------------------------------------
+  Read public campaigns/categories Public
+  Manage categories                Admin
+  Create campaign                  Admin or CampaignManager
+  Update/delete campaign           Owner CampaignManager or Admin
+  View own campaigns/donations     Authenticated owner
+  View any donation                Admin or donation owner
+  Mark donation succeeded          Admin
 
 Authenticated endpoints use JWT Bearer authentication. Role-based
-authorization is applied to restricted operations.
+authorization is applied to restricted operations, and handlers recheck
+resource ownership for campaign updates/deletes and donation reads.
 
 ## Development Notes
 
@@ -279,23 +334,30 @@ authorization is applied to restricted operations.
 -   Use UTC for persisted timestamps where required by the application
     contract.
 -   Keep secrets in User Secrets or environment variables.
+-   Configure `Cors:AllowedOrigins` in deployment settings. An empty or
+    invalid list prevents startup; development origins are configured in
+    `appsettings.Development.json`.
+-   Configure Redis with `ConnectionStrings:RedisConnection` when running
+    the distributed cache. The in-memory cache remains available per
+    application instance.
+-   Public response cache keys include the resolved language and query
+    filters. Mutation handlers invalidate related cache versions.
 -   Do not commit generated `bin/` or `obj/` directories.
 
 ## Roadmap
 
-The following areas represent the broader platform direction and should
-be marked complete only when their implementation and tests are
-finished:
+The remaining sprint work is:
 
--   [ ] Complete and verify refresh-token rotation, reuse detection, and
-    token-family revocation.
--   [ ] Complete logout and session-revocation behavior.
--   [ ] Finish and verify campaign management workflows.
--   [ ] Finish and verify donation processing and campaign balance
-    updates.
--   [ ] Expand automated unit and integration test coverage.
--   [ ] Complete OpenAPI JWT Bearer security documentation.
+-   [ ] Add retry-safe concurrent donation success updates so simultaneous
+    payments both contribute to the campaign raised amount.
+-   [ ] Define and implement the late-payment behavior for campaigns that
+    expire or complete before payment confirmation.
+-   [ ] Add a logout endpoint and verify session-revocation behavior.
 -   [ ] Add CI build and test validation.
+-   [ ] Add integration coverage for ownership authorization, cache
+    invalidation, rate-limit responses, and the full donation success
+    transaction.
+-   [ ] Complete Sprint 3 sign-off and add its repository tag.
 
 ## Contributing
 
